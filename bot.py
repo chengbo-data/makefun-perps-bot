@@ -42,13 +42,16 @@ DAILY_STOP_FRAC = 0.015       # flatten + halt at -1.5% on the UTC day
 POSITION_STOP_FRAC = 0.025    # adverse move that closes a position
 TARGET_DAILY_VOL = 0.01       # scale size toward ~1% daily vol contribution
 
-_seq = 0
-
+_SEQ_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".seq")
 
 def next_client_order_id() -> str:
-    global _seq
-    _seq += 1
-    return f"mf1.{COMMIT8}.{_seq}"
+    try:
+        seq = int(open(_SEQ_FILE).read().strip())
+    except Exception:
+        seq = 100
+    seq += 1
+    open(_SEQ_FILE, "w").write(str(seq))
+    return f"mf1.{COMMIT8}.{seq}"
 
 
 HELPER = os.path.expanduser("~/workspace/custom-connectors/custom.predicted-gg/bin/predicted.py")
@@ -110,7 +113,7 @@ def account():
 
 def positions():
     data = http_json("GET", f"{API}/v1/positions", auth=True)
-    rows = data.get("positions", data) if isinstance(data, dict) else data
+    rows = (data.get("items") or data.get("positions") or []) if isinstance(data, dict) else data
     return {p.get("symbol"): p for p in rows}
 
 
@@ -119,9 +122,8 @@ def place_order(symbol, side, qty, effect):
         "client_order_id": next_client_order_id(),
         "symbol": symbol,
         "asset_class": "crypto",
-        "instrument_type": "perp",
         "side": side,
-        "qty": f"{qty:.6f}",
+        "qty": f"{qty:.5f}" if symbol.startswith("BTC") else f"{qty:.4f}",
         "type": "market",
         "time_in_force": "gtc",
         "position_effect": effect,
@@ -129,7 +131,9 @@ def place_order(symbol, side, qty, effect):
     if DRY_RUN:
         print("[dry-run]", json.dumps(body))
         return {"dry_run": True}
-    return http_json("POST", f"{API}/v1/orders", body, auth=True)
+    resp = http_json("POST", f"{API}/v1/orders", body, auth=True)
+    print("[order]", body["client_order_id"], json.dumps(resp)[:400], flush=True)
+    return resp
 
 
 def race_over_soon() -> bool:
@@ -153,7 +157,7 @@ def run_once(state):
         price = prices[-1]
         held = pos.get(symbol, {})
         held_qty = float(held.get("qty", 0) or 0)
-        entry = float(held.get("avg_entry_price", 0) or 0)
+        entry = float(held.get("avg_cost", held.get("avg_entry_price", 0)) or 0)
         want = 0 if (state["halted"] or race_over_soon()) else signal(prices)
 
         # Position stop-loss.
