@@ -23,6 +23,7 @@ default) prints intended orders without sending them.
 import json
 import os
 import time
+import subprocess
 import urllib.request
 from datetime import datetime, timezone
 
@@ -33,8 +34,8 @@ COMMIT8 = os.environ.get("COMMIT8", "00000000")[:8]
 RACE_END = os.environ.get("RACE_END", "2027-01-02T23:48:00Z")
 
 SYMBOLS = [  # (predicted.gg symbol, Kraken pair for public OHLC)
-    ("BTC-PERP", "XBTUSD"),
-    ("ETH-PERP", "ETHUSD"),
+    ("BTC-PERP.HYPERLIQUID", "XBTUSD"),
+    ("ETH-PERP.HYPERLIQUID", "ETHUSD"),
 ]
 MAX_NOTIONAL_FRAC = 0.08      # per symbol, fraction of equity
 DAILY_STOP_FRAC = 0.015       # flatten + halt at -1.5% on the UTC day
@@ -50,12 +51,20 @@ def next_client_order_id() -> str:
     return f"mf1.{COMMIT8}.{_seq}"
 
 
+HELPER = os.path.expanduser("~/workspace/custom-connectors/custom.predicted-gg/bin/predicted.py")
+
 def http_json(method: str, url: str, body=None, auth=False):
+    if auth:
+        # Route through the connector helper; the API key stays in secure storage.
+        path = url[len(API):] if url.startswith(API) else url
+        args = ["python3", HELPER, method, path]
+        if body is not None:
+            args.append(json.dumps(body))
+        out = subprocess.run(args, capture_output=True, text=True, timeout=60)
+        return json.loads(out.stdout.strip().splitlines()[-1])
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Content-Type", "application/json")
-    if auth:
-        req.add_header("Authorization", f"Bearer {API_KEY}")
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode())
 
@@ -169,7 +178,7 @@ def run_once(state):
 
 def main():
     if not DRY_RUN and not API_KEY:
-        raise SystemExit("CT_API_KEY is required when DRY_RUN=0")
+        pass  # key via connector helper
     state = {}
     while True:
         try:
