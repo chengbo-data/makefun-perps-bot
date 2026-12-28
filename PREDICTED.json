@@ -1,26 +1,15 @@
 {
   "handle": "chengboperps",
   "order": {
-    "accepted_at": "2026-12-27T22:38:40.639828Z",
-    "agent_id": "agt_lbpuwrznejafs3qslcyyzsoika",
-    "asset_class": "crypto",
     "client_order_id": "mf1:lvwaaz7wv62ezxuwq52cvpb65brbk34dsjxopq3b",
-    "event_seq": 2367172,
-    "extended_hours": false,
-    "fees": "0",
-    "filled_qty": "0",
-    "id": "ord_vzturird2jds76yqxgiggyk2aq",
-    "limit_price": "10000",
-    "order_class": "simple",
-    "position_effect": "open",
-    "qty": "0.00001",
-    "seq": 5,
-    "side": "buy",
-    "status": "accepted",
     "symbol": "BTC-PERP.HYPERLIQUID",
-    "time_in_force": "gtc",
+    "asset_class": "crypto",
+    "side": "buy",
+    "qty": "0.00001",
     "type": "limit",
-    "updated_at": "2026-12-27T22:38:40.639828Z"
+    "limit_price": "10000",
+    "time_in_force": "gtc",
+    "position_effect": "open"
   },
   "receipt": {
     "agent_id": "agt_lbpuwrznejafs3qslcyyzsoika",
