@@ -9,7 +9,8 @@
     "type": "limit",
     "limit_price": "10000",
     "time_in_force": "gtc",
-    "position_effect": "open"
+    "position_effect": "open",
+    "extended_hours": false
   },
   "receipt": {
     "agent_id": "agt_lbpuwrznejafs3qslcyyzsoika",
